@@ -20,7 +20,7 @@ public class Venom {
     @Mod.EventHandler
     public void init(FMLInitializationEvent e) {
         MinecraftForge.EVENT_BUS.register(this);
-
+        MinecraftForge.EVENT_BUS.register(new Hud());
         GameSettings g = mc.gameSettings;
         g.fancyGraphics = false;
         g.clouds = 0;
