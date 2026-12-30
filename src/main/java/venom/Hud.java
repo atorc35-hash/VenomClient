@@ -2,6 +2,7 @@ package venom;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
@@ -12,7 +13,7 @@ public class Hud {
     private final Minecraft mc = Minecraft.getMinecraft();
     private final long[] esq = new long[40], dir = new long[40];
     private int iEsq, iDir, cpsE = -1, cpsD = -1, fps = -1;
-    private String cps = "", textoFps = "";
+    private String cps = "CPS 0 | 0", textoFps = "Venom | 0 FPS";
 
     @SubscribeEvent
     public void clique(MouseEvent e) {
@@ -29,18 +30,50 @@ public class Hud {
 
     @SubscribeEvent
     public void desenhar(RenderGameOverlayEvent.Post e) {
-        if (e.type != RenderGameOverlayEvent.ElementType.TEXT || mc.gameSettings.showDebugInfo) return;
+        if (e.type != RenderGameOverlayEvent.ElementType.TEXT || mc.gameSettings.showDebugInfo
+                || mc.currentScreen instanceof Editor) return;
+        for (int i = 0; i < 3; i++) if (Config.on[i]) elemento(i);
+    }
 
-        if (Config.on[Config.FPS]) {
+    public int largura(int i) {
+        if (i == Config.TECLAS) return 64;
+        return mc.fontRendererObj.getStringWidth(i == Config.FPS ? textoFps : cps) + 4;
+    }
+
+    public int altura(int i) {
+        return i == Config.TECLAS ? 64 : 12;
+    }
+
+    public void elemento(int i) {
+        atualizar(i);
+        float s = Config.tam[i] / 100f;
+        int cor = Config.CORES[Config.cor[i]];
+
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(Config.x[i], Config.y[i], 0);
+        GlStateManager.scale(s, s, 1);
+
+        if (i == Config.TECLAS) {
+            tecla("W", 22, 0, 20, mc.gameSettings.keyBindForward, cor);
+            tecla("A", 0, 22, 20, mc.gameSettings.keyBindLeft, cor);
+            tecla("S", 22, 22, 20, mc.gameSettings.keyBindBack, cor);
+            tecla("D", 44, 22, 20, mc.gameSettings.keyBindRight, cor);
+            tecla("PULO", 0, 44, 64, mc.gameSettings.keyBindJump, cor);
+        } else {
+            if (Config.fundo[i]) Gui.drawRect(0, 0, largura(i), 12, 0x80000000);
+            mc.fontRendererObj.drawStringWithShadow(i == Config.FPS ? textoFps : cps, 2, 2, cor);
+        }
+        GlStateManager.popMatrix();
+    }
+
+    private void atualizar(int i) {
+        if (i == Config.FPS) {
             int f = Minecraft.getDebugFPS();
             if (f != fps) {
                 fps = f;
                 textoFps = "Venom | " + f + " FPS";
             }
-            mc.fontRendererObj.drawStringWithShadow(textoFps, 4, 4, 0xFFFFFF);
-        }
-
-        if (Config.on[Config.CPS]) {
+        } else if (i == Config.CPS) {
             long agora = System.currentTimeMillis();
             int a = contar(esq, agora), b = contar(dir, agora);
             if (a != cpsE || b != cpsD) {
@@ -48,15 +81,6 @@ public class Hud {
                 cpsD = b;
                 cps = "CPS " + a + " | " + b;
             }
-            mc.fontRendererObj.drawStringWithShadow(cps, 4, 16, 0xFFFFFF);
-        }
-
-        if (Config.on[Config.TECLAS]) {
-            tecla("W", 26, 28, 20, mc.gameSettings.keyBindForward);
-            tecla("A", 4, 50, 20, mc.gameSettings.keyBindLeft);
-            tecla("S", 26, 50, 20, mc.gameSettings.keyBindBack);
-            tecla("D", 48, 50, 20, mc.gameSettings.keyBindRight);
-            tecla("PULO", 4, 72, 64, mc.gameSettings.keyBindJump);
         }
     }
 
@@ -66,9 +90,10 @@ public class Hud {
         return n;
     }
 
-    private void tecla(String nome, int x, int y, int largura, KeyBinding k) {
+    private void tecla(String nome, int x, int y, int largura, KeyBinding k, int cor) {
         boolean on = k.isKeyDown();
-        Gui.drawRect(x, y, x + largura, y + 20, on ? 0xB0FFFFFF : 0x80000000);
-        mc.fontRendererObj.drawString(nome, x + (largura - mc.fontRendererObj.getStringWidth(nome)) / 2, y + 6, on ? 0x000000 : 0xFFFFFF);
+        if (on) Gui.drawRect(x, y, x + largura, y + 20, 0xB0000000 | cor);
+        else if (Config.fundo[Config.TECLAS]) Gui.drawRect(x, y, x + largura, y + 20, 0x80000000);
+        mc.fontRendererObj.drawString(nome, x + (largura - mc.fontRendererObj.getStringWidth(nome)) / 2, y + 6, on ? 0x000000 : cor);
     }
 }
