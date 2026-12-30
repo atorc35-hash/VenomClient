@@ -11,8 +11,8 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 public class Hud {
     private final Minecraft mc = Minecraft.getMinecraft();
     private final long[] esq = new long[40], dir = new long[40];
-    private int iEsq, iDir, cpsE = -1, cpsD = -1;
-    private String cps = "";
+    private int iEsq, iDir, cpsE = -1, cpsD = -1, fps = -1;
+    private String cps = "", textoFps = "";
 
     @SubscribeEvent
     public void clique(MouseEvent e) {
@@ -21,10 +21,9 @@ public class Hud {
         if (e.button == 1) dir[iDir++ % 40] = System.currentTimeMillis();
     }
 
-    // Sprint automático
     @SubscribeEvent
-    public void tick(TickEvent.ClientTickEvent e) {
-        if (e.phase == TickEvent.Phase.START && mc.thePlayer != null && mc.currentScreen == null)
+    public void sprint(TickEvent.ClientTickEvent e) {
+        if (Config.on[Config.SPRINT] && e.phase == TickEvent.Phase.START && mc.thePlayer != null && mc.currentScreen == null)
             KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), true);
     }
 
@@ -32,20 +31,33 @@ public class Hud {
     public void desenhar(RenderGameOverlayEvent.Post e) {
         if (e.type != RenderGameOverlayEvent.ElementType.TEXT || mc.gameSettings.showDebugInfo) return;
 
-        long agora = System.currentTimeMillis();
-        int a = contar(esq, agora), b = contar(dir, agora);
-        if (a != cpsE || b != cpsD) {
-            cpsE = a;
-            cpsD = b;
-            cps = "CPS " + a + " | " + b;
+        if (Config.on[Config.FPS]) {
+            int f = Minecraft.getDebugFPS();
+            if (f != fps) {
+                fps = f;
+                textoFps = "Venom | " + f + " FPS";
+            }
+            mc.fontRendererObj.drawStringWithShadow(textoFps, 4, 4, 0xFFFFFF);
         }
-        mc.fontRendererObj.drawStringWithShadow(cps, 4, 16, 0xFFFFFF);
 
-        tecla("W", 26, 28, 20, mc.gameSettings.keyBindForward);
-        tecla("A", 4, 50, 20, mc.gameSettings.keyBindLeft);
-        tecla("S", 26, 50, 20, mc.gameSettings.keyBindBack);
-        tecla("D", 48, 50, 20, mc.gameSettings.keyBindRight);
-        tecla("PULO", 4, 72, 64, mc.gameSettings.keyBindJump);
+        if (Config.on[Config.CPS]) {
+            long agora = System.currentTimeMillis();
+            int a = contar(esq, agora), b = contar(dir, agora);
+            if (a != cpsE || b != cpsD) {
+                cpsE = a;
+                cpsD = b;
+                cps = "CPS " + a + " | " + b;
+            }
+            mc.fontRendererObj.drawStringWithShadow(cps, 4, 16, 0xFFFFFF);
+        }
+
+        if (Config.on[Config.TECLAS]) {
+            tecla("W", 26, 28, 20, mc.gameSettings.keyBindForward);
+            tecla("A", 4, 50, 20, mc.gameSettings.keyBindLeft);
+            tecla("S", 26, 50, 20, mc.gameSettings.keyBindBack);
+            tecla("D", 48, 50, 20, mc.gameSettings.keyBindRight);
+            tecla("PULO", 4, 72, 64, mc.gameSettings.keyBindJump);
+        }
     }
 
     private int contar(long[] cliques, long agora) {
